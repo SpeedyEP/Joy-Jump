@@ -1,7 +1,7 @@
-int brickHeight = 10;
+int brickHeight = 12;
 int brickWidth = 40;
-final int PLAYER_WIDTH = 20;
-final int PLAYER_HEIGHT = 30;
+final int PLAYER_WIDTH = 30;
+final int PLAYER_HEIGHT = 45;
 final int LEVEL_2_SCORE = 100;
 
 levelGen level1;
@@ -14,7 +14,13 @@ int score = 0;
 int currentLevel = 1;
 // ADDED 2 NEW GLOBAL VARIABLES
 int transitionStart = -1;
-final int TRANSITION_FRAMES = 90;   // 1.5 seconds at 60 fps
+final int TRANSITION_FRAMES = 200;   // 1.5 seconds at 60 fps
+
+// Player image
+PImage bbbird;
+
+// Level 1 platform image
+PImage leafImg;
 
 // Level 2 platform images (loaded from the "Images" folder in the sketch's data/sketch folder)
 PImage cloudImg;
@@ -25,7 +31,8 @@ void setup(){
     // Change these file names if yours are different
     cloudImg = loadImage("Images/cloudClipart.png");
     airplaneImg = loadImage("Images/AirplaneClipart.png.png");
-    
+    leafImg = loadImage("Images/Leaf.png");
+    bbbird = loadImage("Images/bbbird.png");
    
     resetGame();
 }
@@ -137,7 +144,10 @@ void drawTree(float alpha){
         float platformCenter = platform.x + platform.w / 2;
         float branchStart = platformCenter < width / 2 ? trunkLeft : trunkRight;
         float branchY = platform.y + platform.h / 2;
-        line(branchStart, branchY, platformCenter, branchY);
+        float branchEnd = platformCenter < width / 2 ? platform.x : platform.x + platform.w;
+        line(branchStart, branchY, branchEnd + 5 , branchY);
+        imageMode(CENTER);
+        image(leafImg, platformCenter, branchY - 20, 60, 60);
     }
     noStroke();
 }
@@ -283,7 +293,7 @@ class Platform{
             } else {
                 fill(40, 150, 90);
             }
-            rect(x, y, w, h);
+            //rect(x, y, w, h);
         }
     }
 }
@@ -344,6 +354,16 @@ class Player{
 
     void drawPlayer(){
         fill(50, 100, 220);
-        rect(x, y, PLAYER_WIDTH, PLAYER_HEIGHT);
+        imageMode(CENTER);
+        if(movingLeft == true){ 
+            pushMatrix();
+            translate(x + PLAYER_WIDTH / 2, y + PLAYER_HEIGHT / 2);
+            scale(-1, 1); // Flip horizontally
+            image(bbbird, 0, 0, PLAYER_WIDTH, PLAYER_HEIGHT);
+            popMatrix();
+        } else {
+            image(bbbird, x + PLAYER_WIDTH / 2, y + PLAYER_HEIGHT / 2, PLAYER_WIDTH, PLAYER_HEIGHT);
+        }
+        //rect(x, y, PLAYER_WIDTH, PLAYER_HEIGHT);
     }
 }
