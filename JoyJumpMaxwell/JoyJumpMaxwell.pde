@@ -3,6 +3,7 @@ int brickWidth = 40;
 final int PLAYER_WIDTH = 30;
 final int PLAYER_HEIGHT = 45;
 final int LEVEL_2_SCORE = 100;
+final int LEVEL_3_SCORE = 200;
 
 levelGen level1;
 Player player;
@@ -26,6 +27,17 @@ PImage leafImg;
 PImage cloudImg;
 PImage airplaneImg;
 
+// Level 3 platorm images
+PImage spaceshipImg;
+PImage asteroidImg;
+PImage starImg;
+
+// Background stars for space
+final int STAR_COUNT = 60;
+float[] starX = new float[STAR_COUNT];
+float[] starY = new float[STAR_COUNT];
+float[] starSize = new float[STAR_COUNT];
+
 void setup(){
     size(400, 600);
     // Change these file names if yours are different
@@ -33,6 +45,16 @@ void setup(){
     airplaneImg = loadImage("Images/AirplaneClipart.png.png");
     leafImg = loadImage("Images/Leaf.png");
     bbbird = loadImage("Images/bbbird.png");
+    spaceshipImg = loadImage("Images/spaceship.png");
+    asteroidImg = loadImage("Images/asteroid.png");
+    starImg = loadImage("Images/star.png");
+    
+    // Loading stars for level 3
+    for(int i = 0; i < STAR_COUNT; i++){
+    starX[i] = random(width);
+    starY[i] = random(height);
+    starSize[i] = random(1, 3);
+}
    
     resetGame();
 }
@@ -62,6 +84,11 @@ void loadLevel2(){
     transitionStart = frameCount;   // used for the fades below
 }
 
+void loadLevel3(){
+    currentLevel = 3;
+    transitionStart = frameCount;
+}
+
 void mousePressed(){
     if(gameOver){
         resetGame();
@@ -69,18 +96,27 @@ void mousePressed(){
 }
 
 void draw(){
-  // CHANGED THIS FOR THE BACKGROUND FOR A GRADIENT CHANGED
-    float t = 0;   // 0 = level 1 look, 1 = level 2 look
-    if(currentLevel == 2){
-        t = constrain((frameCount - transitionStart) / (float) TRANSITION_FRAMES, 0, 1);
-    }
-    color bg = lerpColor(color(240), color(135, 206, 235), t);
-    background(bg);
-    
-    // Fade the tree out instead of removing it instantly
-    if(t < 1){
-        drawTree(1 - t);
-    }
+  float t = constrain((frameCount - transitionStart) / (float) TRANSITION_FRAMES, 0, 1);
+
+  // Each level fades from the previous level's color
+  color bg;
+  if(currentLevel == 1)      bg = color(240);
+  else if(currentLevel == 2) bg = lerpColor(color(240), color(135, 206, 235), t);
+  else                       bg = lerpColor(color(135, 206, 235), color(10, 10, 40), t);
+  background(bg);
+  
+  // Stars fade in during level 3
+  if(currentLevel >= 3){
+      drawStars(t);
+  }
+  
+  // Tree: solid in level 1, fades out during level 2, gone after
+  float treeAlpha = 0;
+  if(currentLevel == 1)      treeAlpha = 1;
+  else if(currentLevel == 2) treeAlpha = 1 - t;
+  if(treeAlpha > 0){
+      drawTree(treeAlpha);
+  }
 
     player.update(level1);
 
@@ -89,6 +125,7 @@ void draw(){
         float scrollAmount = scrollLine - player.y;
         level1.scrollDown(scrollAmount);
         player.y = scrollLine;
+        scrollStars(scrollAmount);
     }
 
     level1.drawLevel();
@@ -114,16 +151,42 @@ void draw(){
     // Level 2 the platforms are clouds and airplanes
     // The images I want to use for the cloud and airplane platforms are in an "Images" folder
     // Load the next level
+    
+    
     if(score >= LEVEL_2_SCORE && currentLevel == 1 && !gameOver){
         loadLevel2();
     }
+    
+    if(score >= LEVEL_3_SCORE && currentLevel == 2 && !gameOver){
+      loadLevel3();
+    }
 
-    fill(0);
+    fill(currentLevel >= 3 ? 255 : 0);
     textSize(16);
     textAlign(RIGHT, TOP);
     text("Score: " + score, width - 10, 10);
     textAlign(LEFT, TOP);
     text("Level " + currentLevel, 10, 10);
+}
+
+void drawStars(float alpha){
+    noStroke();
+    for(int i = 0; i < STAR_COUNT; i++){
+        float twinkle = 150 + 105 * sin(frameCount * 0.05 + i);
+        fill(255, twinkle * alpha);
+        ellipse(starX[i], starY[i], starSize[i], starSize[i]);
+    }
+}
+
+// Stars move slower than platforms so they look far away
+void scrollStars(float amount){
+    for(int i = 0; i < STAR_COUNT; i++){
+        starY[i] += amount * 0.3;
+        if(starY[i] > height){
+            starY[i] = 0;
+            starX[i] = random(width);
+        }
+    }
 }
 
 // COMPLETELY REPLACED THIS FUNCTION
@@ -159,6 +222,28 @@ void keyPressed(){
     if(key == 'd' || key == 'D' || keyCode == RIGHT){
         movingRight = true;
     }
+    
+    if(key == '2'){
+    resetGame();
+    currentLevel = 2;
+    transitionStart = -1000;
+    score = LEVEL_2_SCORE;
+    level1 = new levelGen(2);
+    Platform s = level1.platforms.get(0);
+    player.x = s.x + s.w / 2 - PLAYER_WIDTH / 2;
+    player.y = s.y - PLAYER_HEIGHT;
+}
+    
+    if(key == '3'){
+    resetGame();
+    currentLevel = 3;
+    transitionStart = -1000;
+    score = LEVEL_3_SCORE;
+    level1 = new levelGen(3);
+    Platform s = level1.platforms.get(0);
+    player.x = s.x + s.w / 2 - PLAYER_WIDTH / 2;
+    player.y = s.y - PLAYER_HEIGHT;
+}
 }
 
 void keyReleased(){
@@ -193,6 +278,11 @@ class levelGen{
     // Level 1: green bricks. Level 2: randomly a cloud or an airplane.
     // CHANGED TO BE GLOBAL
       Platform makePlatform(float x, float y){
+        if(currentLevel == 3){
+          int pick = int(random(3));
+          int type = (pick == 0) ? Platform.SPACESHIP : (pick == 1) ? Platform.ASTEROID : Platform.STAR;
+        return new Platform(x, y, type);
+    }
           if(currentLevel == 2){
               int type = random(1) < 0.5 ? Platform.CLOUD : Platform.AIRPLANE;
               return new Platform(x, y, type);
@@ -248,6 +338,9 @@ class Platform{
     static final int BRICK = 0;
     static final int CLOUD = 1;
     static final int AIRPLANE = 2;
+    static final int SPACESHIP = 3;
+    static final int ASTEROID = 4;
+    static final int STAR = 5;
 
     float x;
     float y;
@@ -267,35 +360,59 @@ class Platform{
         } else if(type == AIRPLANE){
             w = 105;
             h = 40;
+        }
+         else if(type == SPACESHIP){
+            w = 100;
+            h = 40;
+        } else if(type == ASTEROID){
+            w = 70;
+            h = 40;
+        } else if(type == STAR){
+            w = 45;
+            h = 40;
         } else {
             w = brickWidth;
             h = brickHeight;
         }
     }
 
-    void display(){
-        PImage img = null;
-        if(type == CLOUD){
-            img = cloudImg;
-        } else if(type == AIRPLANE){
-            img = airplaneImg;
-        }
-
-        if(img != null && img.width > 0){
-            image(img, x, y, w, h);
-        } else {
-            // Fallback shapes if an image is missing
-            noStroke();
-            if(type == CLOUD){
-                fill(255);
-            } else if(type == AIRPLANE){
-                fill(180, 190, 200);
-            } else {
-                fill(40, 150, 90);
-            }
-            //rect(x, y, w, h);
-        }
+   void display(){
+    // Pick the image for this platform type
+    PImage img = null;
+    if(type == CLOUD){
+        img = cloudImg;
+    } else if(type == AIRPLANE){
+        img = airplaneImg;
+    } else if(type == SPACESHIP){
+        img = spaceshipImg;
+    } else if(type == ASTEROID){
+        img = asteroidImg;
+    } else if(type == STAR){
+        img = starImg;
     }
+
+    if(img != null && img.width > 0){
+        imageMode(CORNER);   // see note below
+        image(img, x, y, w, h);
+    } else {
+        // Fallback shapes if an image is missing
+        noStroke();
+        if(type == CLOUD){
+            fill(255);
+        } else if(type == AIRPLANE){
+            fill(180, 190, 200);
+        } else if(type == SPACESHIP){
+            fill(170, 175, 190);
+        } else if(type == ASTEROID){
+            fill(110, 100, 90);
+        } else if(type == STAR){
+            fill(255, 230, 100);
+        } else {
+            fill(40, 150, 90);
+        }
+        //rect(x, y, w, h);   // un-commented so missing images are visible
+    }
+  }
 }
 
 class Player{
