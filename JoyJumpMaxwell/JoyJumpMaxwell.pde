@@ -203,8 +203,8 @@ class levelGen{
     Platform makePlatformNear(Platform reference, float y){
         Platform p = makePlatform(0, y);
         p.x = random(
-            max(0, reference.x - 120),
-            min(width - p.w, reference.x + 120)
+            max(0, reference.x - 180),
+            min(width - p.w, reference.x + 180)
         );
         return p;
     }
