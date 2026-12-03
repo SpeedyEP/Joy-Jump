@@ -4,6 +4,7 @@ final int PLAYER_WIDTH = 30;
 final int PLAYER_HEIGHT = 45;
 final int LEVEL_2_SCORE = 100;
 final int LEVEL_3_SCORE = 200;
+final int LEVEL_4_SCORE = 300;
 
 levelGen level1;
 Player player;
@@ -38,16 +39,33 @@ float[] starX = new float[STAR_COUNT];
 float[] starY = new float[STAR_COUNT];
 float[] starSize = new float[STAR_COUNT];
 
+// Level 4 platform images
+PImage lunarModuleImg;
+PImage moonRockImg;
+PImage roverImg;
+
 void setup(){
     size(400, 600);
     // Change these file names if yours are different
+    //Player
+    bbbird = loadImage("Images/bbbird.png");
+    
+    //Level 1
+    leafImg = loadImage("Images/Leaf.png");
+    
+    //Level 2
     cloudImg = loadImage("Images/cloudClipart.png");
     airplaneImg = loadImage("Images/AirplaneClipart.png.png");
-    leafImg = loadImage("Images/Leaf.png");
-    bbbird = loadImage("Images/bbbird.png");
+    
+    //Level 3
     spaceshipImg = loadImage("Images/spaceship.png");
     asteroidImg = loadImage("Images/asteroid.png");
     starImg = loadImage("Images/star.png");
+    
+    //Level 4
+    lunarModuleImg = loadImage("Images/lunarModule.png");
+    moonRockImg = loadImage("Images/asteroid.png");
+    roverImg = loadImage("Images/rover.png");
     
     // Loading stars for level 3
     for(int i = 0; i < STAR_COUNT; i++){
@@ -89,6 +107,11 @@ void loadLevel3(){
     transitionStart = frameCount;
 }
 
+void loadLevel4(){
+    currentLevel = 4;
+    transitionStart = frameCount;
+}
+
 void mousePressed(){
     if(gameOver){
         resetGame();
@@ -100,14 +123,18 @@ void draw(){
 
   // Each level fades from the previous level's color
   color bg;
-  if(currentLevel == 1)      bg = color(240);
-  else if(currentLevel == 2) bg = lerpColor(color(240), color(135, 206, 235), t);
-  else                       bg = lerpColor(color(135, 206, 235), color(10, 10, 40), t);
-  background(bg);
+    if(currentLevel == 1)      bg = color(240);
+    else if(currentLevel == 2) bg = lerpColor(color(240), color(135, 206, 235), t);
+    else if(currentLevel == 3) bg = lerpColor(color(135, 206, 235), color(10, 10, 40), t);
+    else                       bg = lerpColor(color(10, 10, 40), color(60, 60, 70), t);   // moon: dark gray
+    background(bg);
   
   // Stars fade in during level 3
   if(currentLevel >= 3){
       drawStars(t);
+  }
+  else if (currentLevel >= 4){
+    drawStars(1);
   }
   
   // Tree: solid in level 1, fades out during level 2, gone after
@@ -159,6 +186,10 @@ void draw(){
     
     if(score >= LEVEL_3_SCORE && currentLevel == 2 && !gameOver){
       loadLevel3();
+    }
+    
+    if(score >= LEVEL_4_SCORE && currentLevel == 3 && !gameOver){
+      loadLevel4();
     }
 
     fill(currentLevel >= 3 ? 255 : 0);
@@ -243,7 +274,18 @@ void keyPressed(){
     Platform s = level1.platforms.get(0);
     player.x = s.x + s.w / 2 - PLAYER_WIDTH / 2;
     player.y = s.y - PLAYER_HEIGHT;
-}
+  }
+  
+  if(key == '4'){
+    resetGame();
+    currentLevel = 4;
+    transitionStart = -1000;
+    score = LEVEL_4_SCORE;
+    level1 = new levelGen(4);
+    Platform s = level1.platforms.get(0);
+    player.x = s.x + s.w / 2 - PLAYER_WIDTH / 2;
+    player.y = s.y - PLAYER_HEIGHT;
+  }
 }
 
 void keyReleased(){
@@ -270,14 +312,27 @@ class levelGen{
 
         for(int i = 1; i < platformCount; i++){
             Platform lowerPlatform = platforms.get(i - 1);
-            currentY = lowerPlatform.y - random(45, 70);
+            currentY = lowerPlatform.y - randomGap();
             platforms.add(makePlatformNear(lowerPlatform, currentY));
         }
+    }
+    
+    // Vertical distance between platforms; level 4 is more spread out
+    float randomGap(){
+        if(currentLevel == 4){
+            return random(100, 130);
+        }
+        return random(45, 70);
     }
 
     // Level 1: green bricks. Level 2: randomly a cloud or an airplane.
     // CHANGED TO BE GLOBAL
       Platform makePlatform(float x, float y){
+        if(currentLevel == 4){
+            int pick = int(random(3));
+            int type = (pick == 0) ? Platform.LUNAR_MODULE : (pick == 1) ? Platform.MOON_ROCK : Platform.ROVER;
+            return new Platform(x, y, type);
+        }
         if(currentLevel == 3){
           int pick = int(random(3));
           int type = (pick == 0) ? Platform.SPACESHIP : (pick == 1) ? Platform.ASTEROID : Platform.STAR;
@@ -341,6 +396,9 @@ class Platform{
     static final int SPACESHIP = 3;
     static final int ASTEROID = 4;
     static final int STAR = 5;
+    static final int LUNAR_MODULE = 6;
+    static final int MOON_ROCK = 7;
+    static final int ROVER = 8;
 
     float x;
     float y;
@@ -370,14 +428,22 @@ class Platform{
         } else if(type == STAR){
             w = 45;
             h = 40;
-        } else {
+        } else if(type == LUNAR_MODULE){
+            w = 105;
+            h = 85;
+        } else if(type == MOON_ROCK){
+            w = 60;
+            h = 35;
+        } else if(type == ROVER){
+            w = 103;
+            h = 83;
+        }else {
             w = brickWidth;
             h = brickHeight;
         }
     }
 
-   void display(){
-    // Pick the image for this platform type
+  void display(){
     PImage img = null;
     if(type == CLOUD){
         img = cloudImg;
@@ -387,12 +453,16 @@ class Platform{
         img = spaceshipImg;
     } else if(type == ASTEROID){
         img = asteroidImg;
-    } else if(type == STAR){
-        img = starImg;
+    } else if(type == LUNAR_MODULE){
+        img = lunarModuleImg;
+    } else if(type == MOON_ROCK){
+        img = moonRockImg;
+    } else if(type == ROVER){
+        img = roverImg;
     }
 
     if(img != null && img.width > 0){
-        imageMode(CORNER);   // see note below
+        imageMode(CORNER);
         image(img, x, y, w, h);
     } else {
         // Fallback shapes if an image is missing
@@ -405,12 +475,16 @@ class Platform{
             fill(170, 175, 190);
         } else if(type == ASTEROID){
             fill(110, 100, 90);
-        } else if(type == STAR){
-            fill(255, 230, 100);
+        } else if(type == LUNAR_MODULE){
+            fill(200, 170, 80);
+        } else if(type == MOON_ROCK){
+            fill(150);
+        } else if(type == ROVER){
+            fill(190, 190, 195);
         } else {
             fill(40, 150, 90);
         }
-        //rect(x, y, w, h);   // un-commented so missing images are visible
+        //rect(x, y, w, h);
     }
   }
 }
