@@ -174,12 +174,6 @@ void draw(){
         }
     }
 
-    // Create a next level when the score hits 100
-    // Level 2 the platforms are clouds and airplanes
-    // The images I want to use for the cloud and airplane platforms are in an "Images" folder
-    // Load the next level
-    
-    
     if(score >= LEVEL_2_SCORE && currentLevel == 1 && !gameOver){
         loadLevel2();
     }
@@ -334,10 +328,10 @@ class levelGen{
             return new Platform(x, y, type);
         }
         if(currentLevel == 3){
-          int pick = int(random(3));
-          int type = (pick == 0) ? Platform.SPACESHIP : (pick == 1) ? Platform.ASTEROID : Platform.STAR;
-        return new Platform(x, y, type);
-    }
+            int pick = int(random(2));
+            int type = (pick == 0) ? Platform.SPACESHIP : Platform.ASTEROID;
+            return new Platform(x, y, type);
+        }
           if(currentLevel == 2){
               int type = random(1) < 0.5 ? Platform.CLOUD : Platform.AIRPLANE;
               return new Platform(x, y, type);
